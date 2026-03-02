@@ -1,0 +1,137 @@
+{% extends 'portal/base.html' %}
+
+{% block title %}Results & Grades{% endblock %}
+{% block nav_grades %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+.grade-badge {
+    display: inline-block; width: 34px; height: 34px; border-radius: 8px;
+    font-weight: 700; font-size: .88rem; line-height: 34px; text-align: center;
+}
+.grade-A  { background: #d1fae5; color: #065f46; }
+.grade-Am { background: #d1fae5; color: #065f46; }
+.grade-Bp { background: #dbeafe; color: #1e40af; }
+.grade-B  { background: #dbeafe; color: #1e40af; }
+.grade-Bm { background: #dbeafe; color: #1e40af; }
+.grade-Cp { background: #fef3c7; color: #92400e; }
+.grade-C  { background: #fef3c7; color: #92400e; }
+.grade-Cm { background: #fef3c7; color: #92400e; }
+.grade-Dp { background: #fee2e2; color: #991b1b; }
+.grade-D  { background: #fee2e2; color: #991b1b; }
+.grade-E, .grade-F { background: #fee2e2; color: #991b1b; }
+.semester-header {
+    background: #23366E; color: #fff; font-size: .82rem;
+    font-weight: 600; padding: 8px 16px; border-radius: 6px 6px 0 0;
+    display: flex; justify-content: space-between; align-items: center;
+}
+.avg-badge { background: rgba(255,255,255,.2); padding: 2px 10px; border-radius: 20px; font-size: .75rem; }
+.semester-block { margin-bottom: 24px; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.07); }
+.table th { background: #f8f9fc; font-size: .78rem; }
+.table td { font-size: .82rem; vertical-align: middle; }
+.score-bar { height: 5px; border-radius: 3px; background: #e5e7eb; }
+.score-fill { height: 100%; border-radius: 3px; }
+.print-btn { background: none; border: 1.5px solid #23366E; color: #23366E; border-radius: 8px; padding: 6px 14px; font-size: .82rem; }
+.print-btn:hover { background: #23366E; color: #fff; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header Row -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h5 class="mb-0 fw-bold primary-text">Results / Grade Report</h5>
+            <small class="text-muted">{{ student.reg_no }} · {{ student.get_full_name }}</small>
+        </div>
+        <div>
+            <button class="print-btn" onclick="window.print()">
+                <i class="ri-printer-line me-1"></i>Print
+            </button>
+        </div>
+    </div>
+
+    <!-- Student Banner -->
+    <div class="card border-0 shadow-sm mb-4 p-3" style="border-radius:12px;border-left:4px solid #23366E !important;">
+        <div class="row" style="font-size:.82rem">
+            <div class="col-md-6">
+                <div><span class="fw-semibold">STUDENT NAME:</span> {{ student.get_full_name }}</div>
+                <div><span class="fw-semibold">PROGRAMME:</span> {{ student.programme.name|default:"N/A" }}</div>
+                {% if student.department %}<div><span class="fw-semibold">DEPARTMENT:</span> {{ student.department.name }}</div>{% endif %}
+                {% if student.school %}<div><span class="fw-semibold">SCHOOL/FACULTY:</span> {{ student.school.name }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+                <div><span class="fw-semibold">REG NO:</span> {{ student.reg_no }}</div>
+                <div><span class="fw-semibold">ADMISSION YEAR:</span> {{ student.admission_year }}</div>
+                <div><span class="fw-semibold">YEAR OF STUDY:</span> Year {{ student.year_of_study }}</div>
+                <div><span class="fw-semibold">SEMESTER:</span> Semester {{ student.semester }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Grade Tables -->
+    {% if semester_data %}
+        {% for sem in semester_data %}
+        <div class="semester-block">
+            <div class="semester-header">
+                <span>{{ sem.label }}</span>
+                <span class="avg-badge">Avg: {{ sem.average }}%</span>
+            </div>
+            <table class="table table-hover mb-0 bg-white">
+                <thead>
+                    <tr>
+                        <th class="ps-3">Code</th>
+                        <th>Unit Name</th>
+                        <th class="text-center">CAT</th>
+                        <th class="text-center">Exam</th>
+                        <th class="text-center">Total</th>
+                        <th class="text-center">Grade</th>
+                        <th>Score Bar</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for g in sem.grades %}
+                    <tr>
+                        <td class="ps-3 fw-semibold" style="color:#23366E">{{ g.unit.code }}</td>
+                        <td>{{ g.unit.name }}</td>
+                        <td class="text-center">{{ g.cat_score|default:"—" }}</td>
+                        <td class="text-center">{{ g.exam_score|default:"—" }}</td>
+                        <td class="text-center fw-semibold">{{ g.total_score|default:"—" }}</td>
+                        <td class="text-center">
+                            {% if g.grade %}
+                            <span class="grade-badge grade-{{ g.grade|cut:'+' |cut:'-' }}">{{ g.grade }}</span>
+                            {% else %}—{% endif %}
+                        </td>
+                        <td style="min-width:80px">
+                            {% if g.total_score %}
+                            <div class="score-bar">
+                                <div class="score-fill"
+                                    style="width:{{ g.total_score }}%;background:{% if g.total_score >= 70 %}#10b981{% elif g.total_score >= 50 %}#3b82f6{% elif g.total_score >= 40 %}#f59e0b{% else %}#ef4444{% endif %}">
+                                </div>
+                            </div>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="text-center py-5">
+            <i class="ri-book-open-line" style="font-size:3rem;color:#ddd"></i>
+            <p class="text-muted mt-3">No grade records found.</p>
+            <small class="text-muted">Your results will appear here once uploaded by the department.</small>
+        </div>
+    {% endif %}
+</div>
+
+{% block extra_js %}
+<style>
+@media print {
+    .sidenav, .navbar, .print-btn { display: none !important; }
+    main { margin: 0 !important; }
+}
+</style>
+{% endblock %}
+{% endblock %}

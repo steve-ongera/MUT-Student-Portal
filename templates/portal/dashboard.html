@@ -1,0 +1,204 @@
+{% extends 'portal/base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+.stat-card { border-radius: 12px; border: none; box-shadow: 0 2px 10px rgba(0,0,0,.07); }
+.stat-icon { width: 52px; height: 52px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; }
+.bg-primary-soft { background: rgba(35,54,110,.1); color: #23366E; }
+.bg-success-soft { background: rgba(102,199,67,.12); color: #3d8a25; }
+.bg-warning-soft { background: rgba(255,193,7,.12); color: #a07800; }
+.bg-danger-soft { background: rgba(220,53,69,.1); color: #c82333; }
+.welcome-banner {
+    background: linear-gradient(135deg, #23366E 0%, #1d2aed 100%);
+    border-radius: 14px; color: #fff; padding: 24px 28px;
+    position: relative; overflow: hidden;
+}
+.welcome-banner::after {
+    content: ''; position: absolute; right: -40px; top: -40px;
+    width: 180px; height: 180px; border-radius: 50%;
+    background: rgba(255,255,255,.06);
+}
+.welcome-banner::before {
+    content: ''; position: absolute; right: 60px; bottom: -60px;
+    width: 140px; height: 140px; border-radius: 50%;
+    background: rgba(255,255,255,.04);
+}
+.section-title { font-size: .78rem; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; color: #888; }
+.badge-grade { font-size: .72rem; padding: 3px 8px; }
+.table-sm td, .table-sm th { font-size: .8rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Welcome Banner -->
+    <div class="welcome-banner mb-4">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <p class="mb-1" style="opacity:.75;font-size:.85rem">Welcome back,</p>
+                <h4 class="fw-bold mb-1">{{ student.get_full_name }}</h4>
+                <small style="opacity:.7">{{ student.reg_no }}</small>
+                {% if student.programme %}
+                    <p class="mt-2 mb-0" style="font-size:.82rem;opacity:.8">{{ student.programme.name }}</p>
+                {% endif %}
+            </div>
+            <div class="col-md-4 text-end d-none d-md-block">
+                <div class="d-flex flex-column align-items-end">
+                    <span class="badge bg-white text-primary mb-1">Year {{ student.year_of_study }} · Sem {{ student.semester }}</span>
+                    <span class="badge" style="background:rgba(255,255,255,.2);color:#fff">{{ student.student_type }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stat Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card stat-card p-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="stat-icon bg-danger-soft"><i class="ri-bank-line"></i></div>
+                    <div>
+                        <div class="section-title">Fee Balance</div>
+                        <div class="fw-bold" style="font-size:1rem;color:{% if balance > 0 %}#c82333{% else %}#3d8a25{% endif %}">
+                            KES {{ balance|floatformat:"2" }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card stat-card p-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="stat-icon bg-primary-soft"><i class="ri-book-open-line"></i></div>
+                    <div>
+                        <div class="section-title">Total Units</div>
+                        <div class="fw-bold" style="font-size:1.1rem;color:#23366E">{{ total_units }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card stat-card p-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="stat-icon bg-success-soft"><i class="ri-checkbox-circle-line"></i></div>
+                    <div>
+                        <div class="section-title">Passed</div>
+                        <div class="fw-bold" style="font-size:1.1rem;color:#3d8a25">{{ passed_units }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card stat-card p-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="stat-icon bg-warning-soft"><i class="ri-graduation-cap-line"></i></div>
+                    <div>
+                        <div class="section-title">Admission</div>
+                        <div class="fw-bold" style="font-size:1.1rem;color:#a07800">{{ student.admission_year }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <!-- Recent Grades -->
+        <div class="col-md-7">
+            <div class="card border-0 shadow-sm" style="border-radius:12px">
+                <div class="card-header bg-white border-0 pt-3 pb-0 d-flex justify-content-between align-items-center">
+                    <span class="section-title">Recent Results</span>
+                    <a href="{% url 'grades' %}" class="btn btn-sm primary-outline-btn" style="font-size:.75rem">View All</a>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Unit</th>
+                                <th>Year</th>
+                                <th>Score</th>
+                                <th class="pe-3">Grade</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for g in recent_grades %}
+                            <tr>
+                                <td class="ps-3">
+                                    <div style="font-size:.8rem;font-weight:600">{{ g.unit.code }}</div>
+                                    <div style="font-size:.72rem;color:#888">{{ g.unit.name|truncatechars:30 }}</div>
+                                </td>
+                                <td style="font-size:.78rem">{{ g.academic_year }}</td>
+                                <td style="font-size:.82rem">{{ g.total_score|default:"—" }}</td>
+                                <td class="pe-3">
+                                    <span class="badge badge-grade
+                                        {% if g.grade == 'A' or g.grade == 'A-' %}bg-success
+                                        {% elif g.grade == 'B+' or g.grade == 'B' or g.grade == 'B-' %}bg-primary
+                                        {% elif g.grade == 'C+' or g.grade == 'C' or g.grade == 'C-' %}bg-warning text-dark
+                                        {% else %}bg-danger{% endif %}">
+                                        {{ g.grade }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="4" class="text-center text-muted py-4" style="font-size:.82rem">No results recorded yet</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Student Info + Recent Transactions -->
+        <div class="col-md-5">
+            <!-- Info Card -->
+            <div class="card border-0 shadow-sm mb-3" style="border-radius:12px">
+                <div class="card-header bg-white border-0 pt-3 pb-0">
+                    <span class="section-title">Student Information</span>
+                </div>
+                <div class="card-body pt-2 pb-3">
+                    <table class="table table-sm mb-0" style="font-size:.8rem">
+                        <tr><td class="text-muted border-0 py-1">Reg No</td><td class="border-0 py-1 fw-semibold">{{ student.reg_no }}</td></tr>
+                        <tr><td class="text-muted py-1">Email</td><td class="py-1">{{ student.email }}</td></tr>
+                        {% if student.programme %}<tr><td class="text-muted py-1">Programme</td><td class="py-1">{{ student.programme.name|truncatechars:30 }}</td></tr>{% endif %}
+                        {% if student.department %}<tr><td class="text-muted py-1">Department</td><td class="py-1">{{ student.department.name|truncatechars:30 }}</td></tr>{% endif %}
+                        <tr><td class="text-muted py-1">Year</td><td class="py-1">Year {{ student.year_of_study }} · Sem {{ student.semester }}</td></tr>
+                        <tr><td class="text-muted py-1">Type</td><td class="py-1"><span class="badge bg-secondary">{{ student.student_type }}</span></td></tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Recent Transactions -->
+            <div class="card border-0 shadow-sm" style="border-radius:12px">
+                <div class="card-header bg-white border-0 pt-3 pb-0 d-flex justify-content-between align-items-center">
+                    <span class="section-title">Recent Transactions</span>
+                    <a href="{% url 'fees' %}" class="btn btn-sm primary-outline-btn" style="font-size:.75rem">View All</a>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light">
+                            <tr><th class="ps-3">Date</th><th>Description</th><th class="pe-3">Amount</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for txn in recent_txns %}
+                            <tr>
+                                <td class="ps-3" style="font-size:.76rem;white-space:nowrap">{{ txn.date|date:"d/m/Y" }}</td>
+                                <td style="font-size:.76rem">{{ txn.description|truncatechars:22 }}</td>
+                                <td class="pe-3" style="font-size:.76rem;white-space:nowrap">
+                                    <span class="{% if txn.transaction_type == 'CREDIT' %}text-success{% else %}text-danger{% endif %} fw-semibold">
+                                        {% if txn.transaction_type == 'CREDIT' %}+{% else %}-{% endif %}{{ txn.amount|floatformat:"0" }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="3" class="text-center text-muted py-3" style="font-size:.8rem">No transactions yet</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
